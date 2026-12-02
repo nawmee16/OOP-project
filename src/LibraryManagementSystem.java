@@ -26,3 +26,21 @@ public class LibraryManagementSystem extends JFrame {
         createGUI();
         refreshTables();
     }
+    private void createGUI() {
+
+        JPanel mainPanel = new JPanel(new BorderLayout());
+
+        JLabel heading = new JLabel(
+                "LIBRARY MANAGEMENT SYSTEM",
+                SwingConstants.CENTER
+        );
+
+        heading.setFont(new Font("Arial", Font.BOLD, 25));
+        heading.setForeground(Color.WHITE);
+        heading.setOpaque(true);
+        heading.setBackground(new Color(42, 62, 85));
+        heading.setBorder(BorderFactory.createEmptyBorder(20, 10, 20, 10));
+
+        mainPanel.add(heading, BorderLayout.NORTH);
+
+        JTabbedPane tabs = new JTabbedPane();
