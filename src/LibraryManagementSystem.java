@@ -117,3 +117,137 @@ public class LibraryManagementSystem extends JFrame {
 
         add(mainPanel);
     }
+// BOOK OPERATIONS
+
+    private void addBook() {
+
+        JTextField title = new JTextField();
+        JTextField author = new JTextField();
+        JTextField quantity = new JTextField();
+
+        Object[] fields = {
+                "Book Title:", title,
+                "Author:", author,
+                "Quantity:", quantity
+        };
+
+        int result = JOptionPane.showConfirmDialog(
+                this, fields, "Add New Book",
+                JOptionPane.OK_CANCEL_OPTION
+        );
+
+        if (result == JOptionPane.OK_OPTION) {
+
+            try {
+                if (title.getText().trim().isEmpty() ||
+                        author.getText().trim().isEmpty()) {
+                    throw new IllegalArgumentException("All fields are required.");
+                }
+
+                int qty = Integer.parseInt(quantity.getText().trim());
+
+                if (qty <= 0) {
+                    throw new IllegalArgumentException(
+                            "Quantity must be greater than zero."
+                    );
+                }
+
+                library.addBook(title.getText().trim(),
+                        author.getText().trim(), qty);
+
+                refreshTables();
+
+                JOptionPane.showMessageDialog(this, "Book added successfully!");
+
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Enter a valid quantity.");
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage());
+            }
+        }
+    }
+
+    private void deleteBook() {
+
+        int row = bookTable.getSelectedRow();
+
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Select a book first.");
+            return;
+        }
+
+        int id = (int) bookModel.getValueAt(row, 0);
+
+        try {
+            library.deleteBook(id);
+            refreshTables();
+            JOptionPane.showMessageDialog(this, "Book deleted successfully!");
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
+        }
+    }
+
+    //  MEMBER OPERATIONS
+
+    private void addMember() {
+
+        JTextField name = new JTextField();
+        JTextField email = new JTextField();
+        JTextField phone = new JTextField();
+
+        Object[] fields = {
+                "Member Name:", name,
+                "Email:", email,
+                "Phone:", phone
+        };
+
+        int result = JOptionPane.showConfirmDialog(
+                this, fields, "Register Member",
+                JOptionPane.OK_CANCEL_OPTION
+        );
+
+        if (result == JOptionPane.OK_OPTION) {
+
+            if (name.getText().trim().isEmpty() ||
+                    email.getText().trim().isEmpty() ||
+                    phone.getText().trim().isEmpty()) {
+
+                JOptionPane.showMessageDialog(
+                        this, "Please fill in all fields."
+                );
+                return;
+            }
+
+            library.addMember(
+                    name.getText().trim(),
+                    email.getText().trim(),
+                    phone.getText().trim()
+            );
+
+            refreshTables();
+
+            JOptionPane.showMessageDialog(
+                    this, "Member registered successfully!"
+            );
+        }
+    }
+
+    private void deleteMember() {
+
+        int row = memberTable.getSelectedRow();
+
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Select a member first.");
+            return;
+        }
+
+        int id = (int) memberModel.getValueAt(row, 0);
+
+        try {
+            library.deleteMember(id);
+            refreshTables();
+            JOptionPane.showMessageDialog(this, "Member deleted successfully!");
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
+        }
+    }
