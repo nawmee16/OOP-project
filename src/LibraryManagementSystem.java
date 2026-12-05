@@ -251,3 +251,371 @@ public class LibraryManagementSystem extends JFrame {
             JOptionPane.showMessageDialog(this, ex.getMessage());
         }
     }
+    //  BORROW OPERATION
+
+    private void borrowBook() {
+
+        ArrayList<Book> availableBooks = library.getAvailableBooks();
+        ArrayList<Member> members = library.getMembers();
+
+        if (availableBooks.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No books available.");
+            return;
+        }
+
+        if (members.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Register a member first.");
+            return;
+        }
+
+        JComboBox<Book> bookChoice = new JComboBox<>();
+
+        for (Book book : availableBooks) {
+            bookChoice.addItem(book);
+        }
+
+        JComboBox<Member> memberChoice = new JComboBox<>();
+
+        for (Member member : members) {
+            memberChoice.addItem(member);
+        }
+
+        Object[] fields = {
+                "Select Book:", bookChoice,
+                "Select Member:", memberChoice
+        };
+
+        int result = JOptionPane.showConfirmDialog(
+                this, fields, "Borrow Book",
+                JOptionPane.OK_CANCEL_OPTION
+        );
+
+        if (result == JOptionPane.OK_OPTION) {
+
+            Book book = (Book) bookChoice.getSelectedItem();
+            Member member = (Member) memberChoice.getSelectedItem();
+
+            if (book != null && member != null) {
+
+                try {
+                    library.borrowBook(book.getId(), member.getId());
+                    refreshTables();
+
+                    JOptionPane.showMessageDialog(
+                            this, "Book borrowed successfully!"
+                    );
+                } catch (IllegalStateException ex) {
+                    JOptionPane.showMessageDialog(this, ex.getMessage());
+                }
+            }
+        }
+    }
+
+    //  RETURN OPERATION
+
+    private void returnBook() {
+
+        int row = loanTable.getSelectedRow();
+
+        if (row == -1) {
+            JOptionPane.showMessageDialog(
+                    this, "Select a borrowed book first."
+            );
+            return;
+        }
+
+        int loanId = (int) loanModel.getValueAt(row, 0);
+
+        try {
+            library.returnBook(loanId);
+            refreshTables();
+
+            JOptionPane.showMessageDialog(
+                    this, "Book returned successfully!"
+            );
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
+        }
+    }
+
+    //  TABLE REFRESH
+
+    private void refreshTables() {
+
+        bookModel.setRowCount(0);
+
+        for (Book b : library.getBooks()) {
+
+            bookModel.addRow(new Object[]{
+                    b.getId(),
+                    b.getTitle(),
+                    b.getAuthor(),
+                    b.getQuantity(),
+                    b.getAvailable()
+            });
+        }
+
+        memberModel.setRowCount(0);
+
+        for (Member m : library.getMembers()) {
+
+            memberModel.addRow(new Object[]{
+                    m.getId(),
+                    m.getName(),
+                    m.getEmail(),
+                    m.getPhone()
+            });
+        }
+
+        loanModel.setRowCount(0);
+
+        for (Loan l : library.getLoans()) {
+
+            Book book = library.findBook(l.getBookId());
+            Member member = library.findMember(l.getMemberId());
+
+            loanModel.addRow(new Object[]{
+                    l.getId(),
+                    book == null ? "Deleted book" : book.getTitle(),
+                    member == null ? "Deleted member" : member.getName(),
+                    l.isReturned() ? "Returned" : "Borrowed"
+            });
+        }
+    }
+
+    //  MAIN METHOD
+
+    public static void main(String[] args) {
+
+        SwingUtilities.invokeLater(() -> {
+            new LibraryManagementSystem().setVisible(true);
+        });
+    }
+}
+
+
+//  BOOK CLASS
+
+class Book implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private int id;
+    private String title;
+    private String author;
+    private int quantity;
+    private int available;
+
+    public Book(int id, String title, String author, int quantity) {
+
+        this.id = id;
+        this.title = title;
+        this.author = author;
+        this.quantity = quantity;
+        this.available = quantity;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getAuthor() {
+        return author;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public int getAvailable() {
+        return available;
+    }
+
+    public void borrow() {
+
+        if (available <= 0) {
+            throw new IllegalStateException("Book is not available.");
+        }
+
+        available--;
+    }
+
+    public void giveBack() {
+
+        if (available >= quantity) {
+            throw new IllegalStateException("All copies are already available.");
+        }
+
+        available++;
+    }
+
+    @Override
+    public String toString() {
+        return title + " (Available: " + available + ")";
+    }
+}
+
+
+//  MEMBER CLASS
+
+class Member implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private int id;
+    private String name;
+    private String email;
+    private String phone;
+
+    public Member(int id, String name, String email, String phone) {
+
+        this.id = id;
+        this.name = name;
+        this.email = email;
+        this.phone = phone;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    @Override
+    public String toString() {
+        return name + " (ID: " + id + ")";
+    }
+}
+
+
+//  LOAN CLASS
+
+class Loan implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private int id;
+    private int bookId;
+    private int memberId;
+    private boolean returned;
+
+    public Loan(int id, int bookId, int memberId) {
+
+        this.id = id;
+        this.bookId = bookId;
+        this.memberId = memberId;
+        this.returned = false;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public int getBookId() {
+        return bookId;
+    }
+
+    public int getMemberId() {
+        return memberId;
+    }
+
+    public boolean isReturned() {
+        return returned;
+    }
+
+    public void setReturned(boolean returned) {
+        this.returned = returned;
+    }
+}
+
+
+//  LIBRARY CLASS
+
+class Library implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private ArrayList<Book> books = new ArrayList<>();
+    private ArrayList<Member> members = new ArrayList<>();
+    private ArrayList<Loan> loans = new ArrayList<>();
+
+    private int bookCounter = 1;
+    private int memberCounter = 1;
+    private int loanCounter = 1;
+
+    private static final String FILE_NAME = "library-data.ser";
+
+    // Add book
+    public void addBook(String title, String author, int quantity) {
+
+        Book book = new Book(bookCounter++, title, author, quantity);
+
+        books.add(book);
+        saveData();
+    }
+
+    // Delete book
+    public void deleteBook(int id) {
+
+        Book book = findBook(id);
+
+        if (book == null) {
+            throw new IllegalStateException("Book not found.");
+        }
+
+        for (Loan loan : loans) {
+            if (loan.getBookId() == id && !loan.isReturned()) {
+                throw new IllegalStateException(
+                        "Cannot delete a book that is currently borrowed."
+                );
+            }
+        }
+
+        books.remove(book);
+        saveData();
+    }
+    // Add member
+    public void addMember(String name, String email, String phone) {
+
+        Member member = new Member(
+                memberCounter++, name, email, phone
+        );
+
+        members.add(member);
+        saveData();
+    }
+
+    // Delete member
+    public void deleteMember(int id) {
+
+        Member member = findMember(id);
+
+        if (member == null) {
+            throw new IllegalStateException("Member not found.");
+        }
+
+        for (Loan loan : loans) {
+            if (loan.getMemberId() == id && !loan.isReturned()) {
+                throw new IllegalStateException(
+                        "Cannot delete a member with an unreturned book."
+                );
+            }
+        }
+
+        members.remove(member);
+        saveData();
+    }
