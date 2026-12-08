@@ -619,3 +619,142 @@ class Library implements Serializable {
         members.remove(member);
         saveData();
     }
+    // Borrow book
+    public void borrowBook(int bookId, int memberId) {
+
+        Book book = findBook(bookId);
+        Member member = findMember(memberId);
+
+        if (book == null || member == null) {
+            throw new IllegalStateException("Invalid book or member.");
+        }
+
+        book.borrow();
+
+        Loan loan = new Loan(
+                loanCounter++, bookId, memberId
+        );
+
+        loans.add(loan);
+        saveData();
+    }
+
+    // Return book
+    public void returnBook(int loanId) {
+
+        for (Loan loan : loans) {
+
+            if (loan.getId() == loanId) {
+
+                if (loan.isReturned()) {
+                    throw new IllegalStateException(
+                            "This book has already been returned."
+                    );
+                }
+
+                Book book = findBook(loan.getBookId());
+
+                if (book == null) {
+                    throw new IllegalStateException("Book not found.");
+                }
+
+                book.giveBack();
+                loan.setReturned(true);
+
+                saveData();
+                return;
+            }
+        }
+
+        throw new IllegalStateException("Loan record not found.");
+    }
+
+    // Find book by ID
+    public Book findBook(int id) {
+
+        for (Book book : books) {
+            if (book.getId() == id) {
+                return book;
+            }
+        }
+
+        return null;
+    }
+
+    // Find member by ID
+    public Member findMember(int id) {
+
+        for (Member member : members) {
+            if (member.getId() == id) {
+                return member;
+            }
+        }
+
+        return null;
+    }
+
+    // Get available books
+    public ArrayList<Book> getAvailableBooks() {
+
+        ArrayList<Book> availableBooks = new ArrayList<>();
+
+        for (Book book : books) {
+            if (book.getAvailable() > 0) {
+                availableBooks.add(book);
+            }
+        }
+
+        return availableBooks;
+    }
+
+    public ArrayList<Book> getBooks() {
+        return books;
+    }
+
+    public ArrayList<Member> getMembers() {
+        return members;
+    }
+
+    public ArrayList<Loan> getLoans() {
+        return loans;
+    }
+
+    // Save data using serialization
+    public void saveData() {
+
+        try (ObjectOutputStream out = new ObjectOutputStream(
+                new FileOutputStream(FILE_NAME))) {
+
+            out.writeObject(this);
+
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(
+                    null, "Error saving data: " + e.getMessage()
+            );
+        }
+    }
+
+    // Load saved data
+    public static Library loadData() {
+
+        File file = new File(FILE_NAME);
+
+        if (!file.exists()) {
+            return new Library();
+        }
+
+        try (ObjectInputStream in = new ObjectInputStream(
+                new FileInputStream(FILE_NAME))) {
+
+            return (Library) in.readObject();
+
+        } catch (IOException | ClassNotFoundException e) {
+
+            JOptionPane.showMessageDialog(
+                    null, "Could not load saved data: " + e.getMessage()
+            );
+
+            return new Library();
+        }
+    }
+}
